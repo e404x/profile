@@ -1,33 +1,30 @@
-# Sagar Ghimire — portfolio
+# Sagar Ghimire — Portfolio
 
-A static, multi-page portfolio for GitHub Pages. No build step or npm dependencies.
+Static multi-page portfolio for [sghimrie.com.np](https://sghimrie.com.np/). No framework or build step.
 
-## Preview
+## Preview locally
 
-Run `python3 -m http.server 8000` in this directory, then open http://localhost:8000.
+```sh
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
 
 ## Structure
 
-- `index.html`: introduction, selected work, services, and contact invitation
-- `projects.html`: project archive
-- `project-janasagar.html`, `project-mcommunity.html`: detailed project stories
-- `skills.html`: skills grouped by practical use
-- `about.html`: background and working process
-- `contact.html`: email, clipboard button, and social links
+- `index.html`: landing page, selected work, services summary, background
+- `projects.html`: full project archive and case study links (`portfolio.html` redirects here)
+- `project-janasagar.html`, `project-mcommunity.html`: engineering case studies
+- `services.html`: freelance services, deliverables, process, and expectations
+- `skills.html`: practical stack grouped by area
+- `about.html`: background and how I work
+- `resume.html`: HTML resume linked to `Sagar-Ghimire-Developer-Resume.pdf`
+- `contact.html`: direct contact links, clipboard copy, and local email-draft builder
+- `404.html`: custom not-found page
 - `assets/css/style.css`, `assets/js/main.js`: shared styles and interactions
+- `assets/brand/sagar-ghimire-logo.png`: SG monogram logo and favicon
+- `CNAME`, `robots.txt`, `sitemap.xml`, `ads.txt`, `google71dcded42a846435.html`: deployment and SEO verification files
 
-Project interface illustrations on the home page are labeled concepts, not product screenshots. Email is handled by the visitor's mail app; there is no submission backend. Clipboard failures display a manual-copy instruction.
+## Contact form note
 
-The original CNAME, verification file, robots.txt, sitemap, images, and Git history are preserved. No changes have been committed, pushed, or deployed.
-
-## Apply this working copy to the Desktop checkout
-
-The editing session could read but not write to the Desktop. Review the working copy first, then run:
-
-```sh
-rsync -av --exclude='.git' /home/e404x/Documents/Codex/2026-11-10/new-chat/portfolio/ /home/e404x/Desktop/portfolio/profile/
-```
-
-## Identity and enquiries
-
-The SG logo is in `assets/brand/sagar-ghimire-logo.png`, shared by the navigation, footer, and favicon. Every page has a native expandable contact panel with direct email, copy email, and LinkedIn. The contact form prepares a local email draft and provides a copyable fallback; it does not send or store a submission.
+The enquiry form on `contact.html` does not submit or store data on a server. It composes a local `mailto:` draft for the visitor's email client and provides a copyable fallback.

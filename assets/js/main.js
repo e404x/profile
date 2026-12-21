@@ -1,168 +1,189 @@
-/* Sagar Ghimire - portfolio v2 */
+/* Sagar Ghimire — portfolio interactions (plain JS, no dependencies) */
 (function () {
   'use strict';
 
-  /* ---------- nav: scrolled state ---------- */
+  /* Nav scroll border */
   var nav = document.getElementById('nav');
-  function onScroll() {
-    if (nav) nav.classList.toggle('scrolled', window.scrollY > 24);
+  if (nav) {
+    var onScroll = function () {
+      nav.classList.toggle('scrolled', window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
   }
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
 
-  /* ---------- mobile menu ---------- */
+  /* Mobile navigation drawer */
   var toggle = document.querySelector('.nav-toggle');
   var menu = document.querySelector('.nav-menu');
+
+  function setMenu(open) {
+    if (!toggle || !menu) return;
+    menu.classList.toggle('open', open);
+    toggle.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  }
+
   if (toggle && menu) {
     toggle.addEventListener('click', function () {
-      var open = menu.classList.toggle('open');
-      toggle.classList.toggle('open', open);
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      setMenu(!menu.classList.contains('open'));
     });
-    menu.querySelectorAll('a').forEach(function (a) {
-      a.addEventListener('click', function () {
-        toggle.classList.remove('open');
-        menu.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.setAttribute('aria-label', 'Open navigation');
+
+    menu.querySelectorAll('a').forEach(function (link) {
+      link.addEventListener('click', function () {
+        setMenu(false);
       });
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menu.classList.contains('open')) {
+        setMenu(false);
+        toggle.focus();
+      }
     });
   }
 
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && menu && toggle && menu.classList.contains('open')) {
-      menu.classList.remove('open'); toggle.classList.remove('open');
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.setAttribute('aria-label', 'Open navigation');
-      toggle.focus();
-    }
-  });
+  /* Mark active nav link */
+  var current = window.location.pathname.split('/').pop() || 'index.html';
   document.querySelectorAll('.nav-menu a').forEach(function (link) {
-    if (link.getAttribute('href') === (location.pathname.split('/').pop() || 'index.html')) {
-      link.classList.add('active'); link.setAttribute('aria-current', 'page');
+    var href = link.getAttribute('href');
+    var isProjectDetail =
+      (current === 'project-janasagar.html' || current === 'project-mcommunity.html') &&
+      href === 'projects.html';
+    if (href === current || isProjectDetail) {
+      link.classList.add('active');
+      link.setAttribute('aria-current', 'page');
     }
   });
 
-  /* ---------- reveal on scroll ---------- */
+  /* Subtle reveal on scroll */
   var revealEls = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && revealEls.length) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    revealEls.forEach(function (el) { io.observe(el); });
+    var io = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+    );
+    revealEls.forEach(function (el) {
+      io.observe(el);
+    });
   } else {
-    revealEls.forEach(function (el) { el.classList.add('in'); });
+    revealEls.forEach(function (el) {
+      el.classList.add('in');
+    });
   }
 
-  /* ---------- count-up stats ---------- */
-  document.querySelectorAll('[data-count]').forEach(function (el) {
-    var target = parseFloat(el.getAttribute('data-count'));
-    var suffix = el.getAttribute('data-suffix') || '';
-    var started = false;
-    function run(observer) {
-      if (started) return; started = true;
-      var t0 = null, dur = 1300;
-      function step(ts) {
-        if (!t0) t0 = ts;
-        var p = Math.min((ts - t0) / dur, 1);
-        p = 1 - Math.pow(1 - p, 3);
-        el.textContent = Math.round(target * p) + suffix;
-        if (p < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-      if (observer) observer.unobserve(el);
-    }
-    if ('IntersectionObserver' in window) {
-      var so = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { if (e.isIntersecting) run(so); });
-      }, { threshold: 0.4 });
-      so.observe(el);
-    } else { run(null); }
-  });
+  /* Copy text helper with honest clipboard feedback */
+  function copyText(button, text, doneLabel) {
+    var originalLabel = button.getAttribute('data-label') || button.textContent;
+    button.setAttribute('data-label', originalLabel);
+    var existingTimer = button._resetTimer;
+    if (existingTimer) clearTimeout(existingTimer);
 
-  /* Copy an email without claiming success when clipboard access fails. */
-  document.querySelectorAll('[data-copy]').forEach(function (button) {
-    var originalLabel = button.textContent;
-    var resetTimer;
-
-    button.addEventListener('click', async function () {
-      var text = button.getAttribute('data-copy');
-      var copied = false;
-      clearTimeout(resetTimer);
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(text);
-          copied = true;
-        } catch (error) {
-          // Insecure contexts and denied permissions use the fallback below.
-        }
-      }
-
-      if (!copied) {
-        var field = document.createElement('textarea');
-        var previousFocus = document.activeElement;
-        field.value = text;
-        field.setAttribute('readonly', '');
-        field.style.position = 'fixed';
-        field.style.opacity = '0';
-        document.body.appendChild(field);
-        field.select();
-        try {
-          copied = document.execCommand('copy');
-        } catch (error) {
-          copied = false;
-        }
-        field.remove();
-        if (previousFocus) previousFocus.focus();
-      }
-
-      button.textContent = copied ? 'Email copied ✓' : 'Please select and copy the email';
+    function finish(copied) {
+      button.textContent = copied ? doneLabel : 'Select & copy manually';
       button.classList.toggle('done', copied);
-      resetTimer = setTimeout(function () {
+      button._resetTimer = setTimeout(function () {
         button.textContent = originalLabel;
         button.classList.remove('done');
-      }, 2500);
-    });
-  });
+      }, 2400);
+    }
 
-  /* Project enquiry: a local draft, never a pretend form submission. */
-  var enquiry = document.querySelector('.enquiry-form');
-  if (enquiry) enquiry.addEventListener('submit', function (event) {
-    event.preventDefault();
-    var name = enquiry.elements.name.value.trim();
-    var type = enquiry.elements.type.value;
-    var message = enquiry.elements.message.value.trim();
-    if (!message) { enquiry.elements.message.setCustomValidity('Tell me a little about the project.'); enquiry.elements.message.reportValidity(); return; }
-    var body = 'Hi Sagar,\n\n' + message + (name ? '\n\nThanks,\n' + name : '');
-    var draft = enquiry.querySelector('.draft-fallback');
-    draft.hidden = false;
-    enquiry.querySelector('#enquiry-draft').value = 'Subject: Project enquiry — ' + type + '\n\n' + body;
-    enquiry.querySelector('.draft-status').textContent = 'Your draft is ready. Continue in your email app, or copy the message below.';
-    window.location.href = 'mailto:sagar.code.88@gmail.com?subject=' + encodeURIComponent('Project enquiry — ' + type) + '&body=' + encodeURIComponent(body);
-  });
-  if (enquiry) {
-    enquiry.elements.message.addEventListener('input', function () {
-      this.setCustomValidity('');
-    });
-    enquiry.hidden = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { finish(true); },
+        function () { fallbackCopy(text, finish); }
+      );
+    } else {
+      fallbackCopy(text, finish);
+    }
   }
 
-  document.addEventListener('keydown', function (event) {
-    var connect = document.querySelector('.quick-connect');
-    if (event.key === 'Escape' && connect && connect.open) {
-      connect.open = false; connect.querySelector('summary').focus();
+  function fallbackCopy(text, finish) {
+    var field = document.createElement('textarea');
+    var prevFocus = document.activeElement;
+    field.value = text;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    var copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (err) {
+      copied = false;
     }
-  });
-  document.addEventListener('click', function (event) {
-    var connect = document.querySelector('.quick-connect');
-    if (connect && connect.open && !connect.contains(event.target)) connect.open = false;
+    field.remove();
+    if (prevFocus && prevFocus.focus) prevFocus.focus();
+    finish(copied);
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var targetId = button.getAttribute('data-copy-target');
+      var text = targetId
+        ? (document.getElementById(targetId) || {}).value || ''
+        : button.getAttribute('data-copy') || '';
+      if (!text) return;
+      copyText(button, text, button.getAttribute('data-copy-done') || 'Copied');
+    });
   });
 
-  /* ---------- footer year ---------- */
+  /* Contact enquiry form -> local mailto draft + copyable fallback (no backend) */
+  var enquiry = document.getElementById('enquiry-form');
+  if (enquiry) {
+    var msgField = enquiry.elements.message;
+    msgField.addEventListener('input', function () {
+      msgField.setCustomValidity('');
+    });
+
+    enquiry.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var name = enquiry.elements.name.value.trim();
+      var type = enquiry.elements.type.value;
+      var timeline = enquiry.elements.timeline ? enquiry.elements.timeline.value.trim() : '';
+      var message = msgField.value.trim();
+
+      if (!message) {
+        msgField.setCustomValidity('Please share a few lines about your project.');
+        msgField.reportValidity();
+        return;
+      }
+
+      var lines = ['Hi Sagar,', '', message];
+      if (timeline) lines.push('', 'Timeline / budget: ' + timeline);
+      if (name) lines.push('', 'Thanks,', name);
+      var body = lines.join('\n');
+      var subject = 'Project enquiry — ' + type;
+
+      var draftBox = enquiry.querySelector('.draft-fallback');
+      var draftArea = document.getElementById('enquiry-draft');
+      var statusEl = enquiry.querySelector('.draft-status');
+
+      if (draftArea) {
+        draftArea.value = 'To: sagar.code.88@gmail.com\nSubject: ' + subject + '\n\n' + body;
+      }
+      if (draftBox) draftBox.hidden = false;
+      if (statusEl) {
+        statusEl.textContent = 'Draft ready. Continue in your email app, or copy it below.';
+      }
+
+      window.location.href =
+        'mailto:sagar.code.88@gmail.com?subject=' +
+        encodeURIComponent(subject) +
+        '&body=' +
+        encodeURIComponent(body);
+    });
+  }
+
+  /* Footer copyright year */
   document.querySelectorAll('[data-year]').forEach(function (el) {
     el.textContent = new Date().getFullYear();
   });
